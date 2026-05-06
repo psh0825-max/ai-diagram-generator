@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Diagram Generator | LightOn+ Lab</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6C5CE7;
+            --primary-light: #A29BFE;
+            --primary-dark: #5A4BD1;
+            --accent: #00CEC9;
+            --accent-light: #55EFC4;
+            --bg: #0F0F1A;
+            --bg-card: #1A1A2E;
+            --bg-elevated: #222240;
+            --text: #E8E8F0;
+            --text-dim: #9090A8;
+            --border: #2D2D4A;
+            --success: #00B894;
+            --warning: #FDCB6E;
+            --danger: #E17055;
+            --gradient-1: linear-gradient(135deg, #6C5CE7 0%, #00CEC9 100%);
+            --gradient-2: linear-gradient(135deg, #A29BFE 0%, #55EFC4 100%);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --shadow-glow: 0 0 40px rgba(108, 92, 231, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Effect */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 40%, rgba(108, 92, 231, 0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 60%, rgba(0, 206, 201, 0.04) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Header */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 15, 26, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+        }
+
+        .header-inner {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .logo-text span {
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-badge {
+            font-size: 0.7rem;
+            padding: 3px 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-dim);
+        }
+
+        /* Main Layout */
+        .main {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            min-height: calc(100vh - 64px);
+        }
+
+        /* Panels */
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .panel-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .panel-title-icon {
+            font-size: 1.1rem;
+        }
+
+        .panel-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Input Panel */
+        .input-section {
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .diagram-type-bar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .type-chip {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .type-chip:hover {
+            border-color: var(--primary-light);
+            color: var(--text);
+        }
+
+        .type-chip.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .textarea-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .main-textarea {
+            flex: 1;
+            width: 100%;
+            min-height: 180px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            resize: none;
+            transition: border-color 0.2s;
+        }
+
+        .main-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1);
+        }
+
+        .main-textarea::placeholder {
+            color: var(--text-dim);
+        }
+
+        .char-count {
+            position: absolute;
+            bottom: 10px;
+            right: 14px;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        /* Examples */
+        .examples-section {
+            padding: 0 1.25rem 1.25rem;
+        }
+
+        .examples-label {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .examples-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .example-btn {
+            padding: 8px 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            line-height: 1.4;
+        }
+
+        .example-btn:hover {
+            border-color: var(--primary-light);
+            color: var(--text);
+            background: rgba(108, 92, 231, 0.1);
+        }
+
+        /* Action Bar */
+        .action-bar {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border-radius: 10px;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary-light);
+            color: var(--text);
+        }
+
+        .btn-icon {
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-icon:hover {
+            border-color: var(--primary-light);
+            color: var(--text);
+        }
+
+        /* Output Panel */
+        .output-tabs {
+            display: flex;
+            gap: 0;
+            padding: 0 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .output-tab {
+            padding: 10px 16px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .output-tab:hover {
+            color: var(--text);
+        }
+
+        .output-tab.active {
+            color: var(--primary-light);
+            border-bottom-color: var(--primary);
+        }
+
+        .output-content {
+            flex: 1;
+            overflow: auto;
+            position: relative;
+        }
+
+        .diagram-view {
+            padding: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+        }
+
+        .diagram-view .mermaid {
+            max-width: 100%;
+        }
+
+        .diagram-view .mermaid svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .code-view {
+            display: none;
+            padding: 1.25rem;
+        }
+
+        .code-view.active {
+            display: block;
+        }
+
+        .diagram-view.active {
+            display: flex;
+        }
+
+        .code-block {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.82rem;
+            line-height: 1.7;
+            color: var(--accent-light);
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* Placeholder */
+        .placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 3rem;
+            text-align: center;
+        }
+
+        .placeholder-icon {
+            font-size: 3rem;
+            opacity: 0.3;
+        }
+
+        .placeholder-text {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Loading */
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 15, 26, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        /* Status */
+        .status-bar {
+            padding: 8px 1.25rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        /* History */
+        .history-panel {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 360px;
+            height: 100vh;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border);
+            z-index: 200;
+            flex-direction: column;
+            box-shadow: -8px 0 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .history-panel.open {
+            display: flex;
+        }
+
+        .history-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.75rem;
+        }
+
+        .history-item {
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 4px;
+        }
+
+        .history-item:hover {
+            background: var(--bg-elevated);
+        }
+
+        .history-item-title {
+            font-size: 0.82rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-item-meta {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 10px 20px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.82rem;
+            z-index: 300;
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .header-inner {
+                padding: 0;
+            }
+            .header {
+                padding: 0 1rem;
+            }
+            .main {
+                padding: 0.75rem;
+                gap: 1rem;
+            }
+            .examples-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Mermaid Theme Override */
+        .mermaid {
+            font-family: 'Inter', sans-serif !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-inner">
+            <a class="logo" href="#">
+                <div class="logo-icon">⬡</div>
+                <div class="logo-text"><span>AI Diagram</span> Generator</div>
+            </a>
+            <div class="header-badge">LightOn+ Lab</div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="main">
+        <!-- Input Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="panel-title-icon">✏️</span>
+                    입력
+                </div>
+                <button class="btn-icon" onclick="toggleHistory()" title="기록">📋</button>
+            </div>
+            <div class="panel-body">
+                <div class="input-section">
+                    <div class="diagram-type-bar">
+                        <button class="type-chip active" data-type="flowchart" onclick="selectType(this)">📊 플로우차트</button>
+                        <button class="type-chip" data-type="sequence" onclick="selectType(this)">🔄 시퀀스</button>
+                        <button class="type-chip" data-type="mindmap" onclick="selectType(this)">🧠 마인드맵</button>
+                        <button class="type-chip" data-type="classDiagram" onclick="selectType(this)">🏗️ 클래스</button>
+                        <button class="type-chip" data-type="erDiagram" onclick="selectType(this)">🗄️ ER</button>
+                        <button class="type-chip" data-type="gantt" onclick="selectType(this)">📅 간트</button>
+                        <button class="type-chip" data-type="stateDiagram" onclick="selectType(this)">🔵 상태</button>
+                        <button class="type-chip" data-type="pie" onclick="selectType(this)">🥧 파이</button>
+                    </div>
+
+                    <div class="textarea-wrapper">
+                        <textarea class="main-textarea" id="inputText" 
+                            placeholder="다이어그램으로 만들고 싶은 내용을 자연어로 설명해주세요.&#10;&#10;예: '사용자가 로그인하면 이메일 인증을 거쳐 대시보드로 이동한다. 인증 실패 시 에러 페이지로 간다.'"
+                            oninput="updateCharCount()"></textarea>
+                        <div class="char-count" id="charCount">0자</div>
+                    </div>
+                </div>
+
+                <div class="examples-section">
+                    <div class="examples-label">💡 예제 (클릭해서 사용)</div>
+                    <div class="examples-grid">
+                        <button class="example-btn" onclick="loadExample('login')">
+                            🔐 로그인 프로세스
+                        </button>
+                        <button class="example-btn" onclick="loadExample('order')">
+                            🛒 주문 처리 플로우
+                        </button>
+                        <button class="example-btn" onclick="loadExample('api')">
+                            🔄 API 호출 시퀀스
+                        </button>
+                        <button class="example-btn" onclick="loadExample('project')">
+                            📅 프로젝트 일정
+                        </button>
+                        <button class="example-btn" onclick="loadExample('database')">
+                            🗄️ 데이터베이스 구조
+                        </button>
+                        <button class="example-btn" onclick="loadExample('ai')">
+                            🤖 AI 파이프라인
+                        </button>
+                    </div>
+                </div>
+
+                <div class="action-bar">
+                    <button class="btn btn-secondary" onclick="clearInput()">지우기</button>
+                    <button class="btn btn-primary" id="generateBtn" onclick="generateDiagram()">
+                        ⚡ 다이어그램 생성
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Output Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="panel-title-icon">📐</span>
+                    결과
+                </div>
+                <div style="display:flex;gap:6px;">
+                    <button class="btn-icon" onclick="downloadSVG()" title="SVG 다운로드">💾</button>
+                    <button class="btn-icon" onclick="downloadPNG()" title="PNG 다운로드">🖼️</button>
+                    <button class="btn-icon" onclick="copyCode()" title="코드 복사">📋</button>
+                </div>
+            </div>
+            <div class="output-tabs">
+                <div class="output-tab active" onclick="switchTab('diagram')">다이어그램</div>
+                <div class="output-tab" onclick="switchTab('code')">Mermaid 코드</div>
+            </div>
+            <div class="panel-body">
+                <div class="output-content">
+                    <div class="diagram-view active" id="diagramView">
+                        <div class="placeholder" id="placeholder">
+                            <div class="placeholder-icon">⬡</div>
+                            <div class="placeholder-text">
+                                왼쪽에서 내용을 입력하고<br>
+                                <strong>다이어그램 생성</strong>을 클릭하세요
+                            </div>
+                        </div>
+                        <div id="mermaidOutput" style="display:none;width:100%;"></div>
+                    </div>
+                    <div class="code-view" id="codeView">
+                        <pre class="code-block" id="codeBlock">// 생성된 Mermaid 코드가 여기에 표시됩니다</pre>
+                    </div>
+                    <div class="loading-overlay" id="loading">
+                        <div class="spinner"></div>
+                        <div class="loading-text">AI가 다이어그램을 생성 중...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="status-bar">
+                <div><span class="status-dot"></span>Ready</div>
+                <div id="statusInfo">로컬 AI 변환 엔진</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- History Panel -->
+    <div class="history-panel" id="historyPanel">
+        <div class="history-header">
+            <div class="panel-title">
+                <span class="panel-title-icon">📋</span>
+                생성 기록
+            </div>
+            <button class="btn-icon" onclick="toggleHistory()">✕</button>
+        </div>
+        <div class="history-list" id="historyList">
+            <div class="placeholder" style="padding:2rem;">
+                <div class="placeholder-text">아직 기록이 없습니다</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <span id="toastIcon">✅</span>
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'dark',
+            themeVariables: {
+                primaryColor: '#6C5CE7',
+                primaryTextColor: '#E8E8F0',
+                primaryBorderColor: '#A29BFE',
+                lineColor: '#9090A8',
+                secondaryColor: '#222240',
+                tertiaryColor: '#1A1A2E',
+                noteBkgColor: '#222240',
+                noteTextColor: '#E8E8F0',
+                fontFamily: 'Inter, sans-serif',
+            },
+            flowchart: { curve: 'basis', padding: 20 },
+            sequence: { mirrorActors: false },
+        });
+
+        let currentType = 'flowchart';
+        let currentCode = '';
+        let history = JSON.parse(localStorage.getItem('diagramHistory') || '[]');
+
+        // Examples
+        const examples = {
+            login: {
+                type: 'flowchart',
+                text: '사용자가 로그인 페이지에 접속한다. 아이디와 비밀번호를 입력한다. 서버에서 인증을 확인한다. 인증 성공 시 JWT 토큰을 발급하고 대시보드로 이동한다. 인증 실패 시 에러 메시지를 표시하고 로그인 페이지로 돌아간다. 3회 이상 실패 시 계정을 잠근다.'
+            },
+            order: {
+                type: 'flowchart',
+                text: '고객이 상품을 선택하고 장바구니에 담는다. 결제 방법을 선택한다. 카드 결제의 경우 PG사를 통해 승인한다. 승인 성공 시 주문을 확정하고 재고를 차감한다. 배송팀에 알림을 보내고, 고객에게 주문 확인 이메일을 발송한다. 승인 실패 시 결제 재시도 또는 다른 결제 수단을 안내한다.'
+            },
+            api: {
+                type: 'sequence',
+                text: '클라이언트가 API 서버에 인증 요청을 보낸다. API 서버가 Auth 서비스에 토큰 검증을 요청한다. Auth 서비스가 DB에서 사용자 정보를 조회한다. DB가 사용자 정보를 반환한다. Auth 서비스가 토큰을 생성하여 API 서버에 반환한다. API 서버가 클라이언트에 응답한다.'
+            },
+            project: {
+                type: 'gantt',
+                text: 'AI 앱 개발 프로젝트. 기획 단계에서 요구사항 분석 5일, UI/UX 디자인 7일. 개발 단계에서 프론트엔드 개발 14일, 백엔드 API 개발 14일, AI 모델 통합 10일. 테스트 단계에서 단위 테스트 5일, 통합 테스트 7일, 사용자 테스트 5일. 마지막으로 배포 및 런칭 3일.'
+            },
+            database: {
+                type: 'erDiagram',
+                text: '사용자 테이블이 있고, 각 사용자는 여러 주문을 할 수 있다. 주문에는 여러 주문 상품이 포함된다. 상품 테이블이 있고 각 상품은 하나의 카테고리에 속한다. 리뷰 테이블에서 사용자가 상품에 리뷰를 작성한다.'
+            },
+            ai: {
+                type: 'flowchart',
+                text: 'AI 처리 파이프라인: 사용자가 이미지를 업로드한다. 전처리 모듈에서 리사이징, 노이즈 제거, 정규화를 수행한다. 객체 감지 모델(YOLO)로 객체를 탐지한다. 탐지 결과를 분류 모델에 전달한다. 분류 결과와 신뢰도 점수를 계산한다. 신뢰도가 80% 이상이면 결과를 저장하고, 미만이면 수동 검토 큐에 넣는다. 최종 결과를 대시보드에 표시한다.'
+            }
+        };
+
+        // Type selection
+        function selectType(el) {
+            document.querySelectorAll('.type-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            currentType = el.dataset.type;
+        }
+
+        // Examples
+        function loadExample(key) {
+            const ex = examples[key];
+            document.getElementById('inputText').value = ex.text;
+            // Set type
+            document.querySelectorAll('.type-chip').forEach(c => {
+                c.classList.toggle('active', c.dataset.type === ex.type);
+                if (c.dataset.type === ex.type) currentType = ex.type;
+            });
+            updateCharCount();
+        }
+
+        // Char count
+        function updateCharCount() {
+            const len = document.getElementById('inputText').value.length;
+            document.getElementById('charCount').textContent = `${len}자`;
+        }
+
+        // Clear
+        function clearInput() {
+            document.getElementById('inputText').value = '';
+            updateCharCount();
+        }
+
+        // NLP to Mermaid conversion (local, no API needed)
+        function nlpToMermaid(text, type) {
+            // Parse sentences
+            const sentences = text.split(/[.。]\s*/).filter(s => s.trim());
+            
+            switch (type) {
+                case 'flowchart': return generateFlowchart(sentences, text);
+                case 'sequence': return generateSequence(sentences, text);
+                case 'mindmap': return generateMindmap(sentences, text);
+                case 'classDiagram': return generateClassDiagram(sentences, text);
+                case 'erDiagram': return generateERDiagram(sentences, text);
+                case 'gantt': return generateGantt(sentences, text);
+                case 'stateDiagram': return generateStateDiagram(sentences, text);
+                case 'pie': return generatePie(sentences, text);
+                default: return generateFlowchart(sentences, text);
+            }
+        }
+
+        function generateFlowchart(sentences, text) {
+            let code = 'flowchart TD\n';
+            let nodeId = 0;
+            const nodes = [];
+            const edges = [];
+
+            for (const s of sentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+
+                const id = `N${nodeId++}`;
+                
+                // Detect conditions
+                if (/(?:경우|이면|이상|미만|성공|실패|아니면)/i.test(trimmed)) {
+                    nodes.push(`    ${id}{{"${escMermaid(trimmed)}"}}`);
+                } else if (/(?:시작|접속|업로드|입력)/i.test(trimmed) && nodeId <= 2) {
+                    nodes.push(`    ${id}(["${escMermaid(trimmed)}"])`);
+                } else if (/(?:완료|끝|저장|표시|발송|이동|반환)/i.test(trimmed)) {
+                    nodes.push(`    ${id}["${escMermaid(trimmed)}"]`);
+                } else {
+                    nodes.push(`    ${id}["${escMermaid(trimmed)}"]`);
+                }
+            }
+
+            // Create edges - detect branching patterns
+            code += nodes.join('\n') + '\n';
+            
+            for (let i = 0; i < nodes.length; i++) {
+                const nodeText = sentences[i]?.trim() || '';
+                
+                if (/(?:성공|이상|이면)/.test(nodeText) && i + 1 < nodes.length) {
+                    // Find success path
+                    code += `    N${i} -->|"Yes"| N${i + 1}\n`;
+                    // Check for failure path
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        if (/(?:실패|미만|아니|에러|재시도)/.test(sentences[j]?.trim() || '')) {
+                            code += `    N${i} -->|"No"| N${j}\n`;
+                            break;
+                        }
+                    }
+                } else if (/(?:실패|미만|에러)/.test(nodeText)) {
+                    // Skip - already connected via condition
+                    if (i + 1 < nodes.length && !/(?:성공|이상)/.test(sentences[i - 1]?.trim() || '')) {
+                        code += `    N${i} --> N${i + 1}\n`;
+                    }
+                } else if (i + 1 < nodes.length) {
+                    code += `    N${i} --> N${i + 1}\n`;
+                }
+            }
+
+            // Style
+            code += '\n    style N0 fill:#6C5CE7,stroke:#A29BFE,color:#fff\n';
+            if (nodes.length > 1) {
+                code += `    style N${nodes.length - 1} fill:#00B894,stroke:#55EFC4,color:#fff\n`;
+            }
+
+            return code;
+        }
+
+        function generateSequence(sentences, text) {
+            let code = 'sequenceDiagram\n';
+            
+            // Extract actors
+            const actors = new Set();
+            const interactions = [];
+
+            for (const s of sentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+
+                // Pattern: A가 B에/에게 ~한다
+                const match = trimmed.match(/(.+?)(?:이|가|에서)\s+(.+?)(?:에|에게)\s+(.+)/);
+                if (match) {
+                    const from = match[1].trim().replace(/[,\s]+$/, '');
+                    const to = match[2].trim().replace(/[,\s]+$/, '');
+                    const action = match[3].trim();
+                    actors.add(from);
+                    actors.add(to);
+                    interactions.push({ from, to, action });
+                } else {
+                    // Pattern: A가 ~를 ~한다
+                    const match2 = trimmed.match(/(.+?)(?:이|가)\s+(.+)/);
+                    if (match2 && interactions.length > 0) {
+                        const from = match2[1].trim();
+                        const action = match2[2].trim();
+                        const lastTo = interactions[interactions.length - 1]?.to || 'System';
+                        actors.add(from);
+                        interactions.push({ from, to: lastTo, action });
+                    } else {
+                        // Fallback
+                        interactions.push({ from: 'System', to: 'System', action: trimmed });
+                        actors.add('System');
+                    }
+                }
+            }
+
+            // Add participants
+            for (const a of actors) {
+                code += `    participant ${escMermaid(a)}\n`;
+            }
+
+            // Add interactions
+            for (const i of interactions) {
+                if (i.from === i.to) {
+                    code += `    Note over ${escMermaid(i.from)}: ${escMermaid(i.action)}\n`;
+                } else if (/반환|응답|결과/.test(i.action)) {
+                    code += `    ${escMermaid(i.from)}-->>+${escMermaid(i.to)}: ${escMermaid(i.action)}\n`;
+                } else {
+                    code += `    ${escMermaid(i.from)}->>+${escMermaid(i.to)}: ${escMermaid(i.action)}\n`;
+                }
+            }
+
+            return code;
+        }
+
+        function generateMindmap(sentences, text) {
+            let code = 'mindmap\n';
+            // First sentence as root
+            const root = sentences[0]?.trim() || '주제';
+            code += `  root((${escMermaid(root)}))\n`;
+            
+            for (let i = 1; i < sentences.length; i++) {
+                const s = sentences[i].trim();
+                if (!s) continue;
+                
+                // Sub-items split by commas
+                const parts = s.split(/[,，、]/).map(p => p.trim()).filter(Boolean);
+                if (parts.length > 1) {
+                    code += `    ${escMermaid(parts[0])}\n`;
+                    for (let j = 1; j < parts.length; j++) {
+                        code += `      ${escMermaid(parts[j])}\n`;
+                    }
+                } else {
+                    code += `    ${escMermaid(s)}\n`;
+                }
+            }
+
+            return code;
+        }
+
+        function generateClassDiagram(sentences, text) {
+            let code = 'classDiagram\n';
+            const classes = new Map();
+
+            for (const s of sentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+
+                // Pattern: A 클래스는 속성1, 속성2를 가진다
+                const attrMatch = trimmed.match(/(.+?)(?:클래스|는|은)\s+(.+?)(?:를|을)\s*(?:가진다|포함한다|갖는다)/);
+                if (attrMatch) {
+                    const cls = attrMatch[1].trim();
+                    const attrs = attrMatch[2].split(/[,，]/).map(a => a.trim()).filter(Boolean);
+                    if (!classes.has(cls)) classes.set(cls, { attrs: [], methods: [], relations: [] });
+                    classes.get(cls).attrs.push(...attrs);
+                    continue;
+                }
+
+                // Pattern: A가 B를 상속한다
+                const inhMatch = trimmed.match(/(.+?)(?:이|가)\s+(.+?)(?:를|을)\s*(?:상속|확장|구현)/);
+                if (inhMatch) {
+                    const child = inhMatch[1].trim();
+                    const parent = inhMatch[2].trim();
+                    if (!classes.has(child)) classes.set(child, { attrs: [], methods: [], relations: [] });
+                    if (!classes.has(parent)) classes.set(parent, { attrs: [], methods: [], relations: [] });
+                    code += `    ${escMermaid(parent)} <|-- ${escMermaid(child)}\n`;
+                    continue;
+                }
+
+                // Fallback: treat as class with description
+                const name = trimmed.substring(0, Math.min(20, trimmed.length));
+                if (!classes.has(name)) classes.set(name, { attrs: [], methods: [], relations: [] });
+                classes.get(name).attrs.push(trimmed);
+            }
+
+            for (const [name, cls] of classes) {
+                code += `    class ${escMermaid(name)} {\n`;
+                for (const a of cls.attrs) {
+                    code += `        +${escMermaid(a)}\n`;
+                }
+                code += `    }\n`;
+            }
+
+            return code;
+        }
+
+        function generateERDiagram(sentences, text) {
+            let code = 'erDiagram\n';
+            const entities = new Set();
+
+            for (const s of sentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+
+                // Pattern: A는 여러 B를 가진다 (one-to-many)
+                const otmMatch = trimmed.match(/(.+?)(?:테이블|는|은|에서|이|가)\s*(?:여러|다수의|많은)\s+(.+?)(?:를|을|이|가)/);
+                if (otmMatch) {
+                    const from = otmMatch[1].trim().replace(/\s*테이블/, '');
+                    const to = otmMatch[2].trim().replace(/\s*테이블/, '');
+                    entities.add(from);
+                    entities.add(to);
+                    code += `    ${escMermaid(from)} ||--o{ ${escMermaid(to)} : "has"\n`;
+                    continue;
+                }
+
+                // Pattern: A는 하나의 B에 속한다 (many-to-one)
+                const mtoMatch = trimmed.match(/(.+?)(?:은|는|이|가)\s*(?:하나의|한)\s+(.+?)(?:에|에게)\s*(?:속한다|포함된다)/);
+                if (mtoMatch) {
+                    const from = mtoMatch[1].trim().replace(/\s*테이블/, '');
+                    const to = mtoMatch[2].trim().replace(/\s*테이블/, '');
+                    entities.add(from);
+                    entities.add(to);
+                    code += `    ${escMermaid(to)} ||--o{ ${escMermaid(from)} : "contains"\n`;
+                    continue;
+                }
+
+                // Pattern: A 테이블이 있다
+                const tableMatch = trimmed.match(/(.+?)\s*테이블/);
+                if (tableMatch) {
+                    entities.add(tableMatch[1].trim());
+                }
+            }
+
+            // Add entity attributes
+            for (const e of entities) {
+                code += `    ${escMermaid(e)} {\n`;
+                code += `        int id PK\n`;
+                code += `        string name\n`;
+                code += `        datetime created_at\n`;
+                code += `    }\n`;
+            }
+
+            return code;
+        }
+
+        function generateGantt(sentences, text) {
+            let code = 'gantt\n';
+            code += '    dateFormat YYYY-MM-DD\n';
+            
+            // Extract title
+            const titleMatch = text.match(/(.+?)(?:프로젝트|일정|계획)/);
+            code += `    title ${escMermaid(titleMatch ? titleMatch[1].trim() + ' 프로젝트' : '프로젝트 일정')}\n\n`;
+
+            let currentSection = '';
+            
+            for (const s of sentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+
+                // Section detection
+                const sectionMatch = trimmed.match(/(.+?)\s*(?:단계|Phase|phase)/i);
+                if (sectionMatch) {
+                    currentSection = sectionMatch[1].trim();
+                    code += `    section ${escMermaid(currentSection)}\n`;
+                }
+
+                // Task detection: 태스크명 숫자일
+                const tasks = trimmed.match(/([^,，]+?)\s*(\d+)\s*일/g);
+                if (tasks) {
+                    for (const t of tasks) {
+                        const taskMatch = t.match(/(.+?)\s*(\d+)\s*일/);
+                        if (taskMatch) {
+                            const taskName = taskMatch[1].trim().replace(/^[,，\s]+/, '');
+                            const days = taskMatch[2];
+                            code += `    ${escMermaid(taskName)} :${days}d\n`;
+                        }
+                    }
+                }
+            }
+
+            return code;
+        }
+
+        function generateStateDiagram(sentences, text) {
+            let code = 'stateDiagram-v2\n';
+            const states = [];
+
+            for (const s of sentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+                states.push(trimmed);
+            }
+
+            if (states.length > 0) {
+                code += `    [*] --> S0\n`;
+                for (let i = 0; i < states.length; i++) {
+                    code += `    S${i}: ${escMermaid(states[i])}\n`;
+                    if (i + 1 < states.length) {
+                        code += `    S${i} --> S${i + 1}\n`;
+                    }
+                }
+                code += `    S${states.length - 1} --> [*]\n`;
+            }
+
+            return code;
+        }
+
+        function generatePie(sentences, text) {
+            let code = 'pie title 분포\n';
+            
+            // Try to find percentage patterns
+            for (const s of sentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+                
+                const items = trimmed.split(/[,，]/).map(i => i.trim()).filter(Boolean);
+                for (const item of items) {
+                    const pctMatch = item.match(/(.+?)\s*(\d+)\s*%/);
+                    if (pctMatch) {
+                        code += `    "${escMermaid(pctMatch[1].trim())}" : ${pctMatch[2]}\n`;
+                    } else {
+                        code += `    "${escMermaid(item)}" : ${Math.floor(Math.random() * 30) + 10}\n`;
+                    }
+                }
+            }
+
+            return code;
+        }
+
+        function escMermaid(str) {
+            return str.replace(/"/g, "'").replace(/[{}[\]|<>#&]/g, ' ').trim();
+        }
+
+        // Generate
+        async function generateDiagram() {
+            const text = document.getElementById('inputText').value.trim();
+            if (!text) {
+                showToast('⚠️', '내용을 입력해주세요');
+                return;
+            }
+
+            const btn = document.getElementById('generateBtn');
+            const loading = document.getElementById('loading');
+            
+            btn.disabled = true;
+            loading.classList.add('active');
+
+            try {
+                // Simulate brief processing time
+                await new Promise(r => setTimeout(r, 600));
+                
+                currentCode = nlpToMermaid(text, currentType);
+                
+                // Render
+                await renderMermaid(currentCode);
+
+                // Update code view
+                document.getElementById('codeBlock').textContent = currentCode;
+
+                // Show diagram
+                document.getElementById('placeholder').style.display = 'none';
+                document.getElementById('mermaidOutput').style.display = 'block';
+
+                // Save history
+                addToHistory(text, currentType, currentCode);
+
+                document.getElementById('statusInfo').textContent = 
+                    `${currentType} | ${currentCode.split('\n').length}행 | ${new Date().toLocaleTimeString('ko-KR')}`;
+
+                showToast('✅', '다이어그램이 생성되었습니다');
+            } catch (err) {
+                console.error(err);
+                showToast('❌', '생성 실패: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                loading.classList.remove('active');
+            }
+        }
+
+        async function renderMermaid(code) {
+            const output = document.getElementById('mermaidOutput');
+            output.innerHTML = '';
+            
+            const { svg } = await mermaid.render('mermaid-svg', code);
+            output.innerHTML = svg;
+        }
+
+        // Tabs
+        function switchTab(tab) {
+            document.querySelectorAll('.output-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('diagramView').style.display = tab === 'diagram' ? 'flex' : 'none';
+            document.getElementById('codeView').style.display = tab === 'code' ? 'block' : 'none';
+            
+            if (tab === 'diagram') {
+                document.getElementById('diagramView').classList.add('active');
+            }
+        }
+
+        // Download SVG
+        function downloadSVG() {
+            const svg = document.querySelector('#mermaidOutput svg');
+            if (!svg) {
+                showToast('⚠️', '먼저 다이어그램을 생성하세요');
+                return;
+            }
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const blob = new Blob([svgData], { type: 'image/svg+xml' });
+            downloadBlob(blob, `diagram-${Date.now()}.svg`);
+            showToast('💾', 'SVG 저장 완료');
+        }
+
+        // Download PNG
+        function downloadPNG() {
+            const svg = document.querySelector('#mermaidOutput svg');
+            if (!svg) {
+                showToast('⚠️', '먼저 다이어그램을 생성하세요');
+                return;
+            }
+            
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            
+            img.onload = () => {
+                canvas.width = img.width * 2;
+                canvas.height = img.height * 2;
+                ctx.scale(2, 2);
+                ctx.fillStyle = '#0F0F1A';
+                ctx.fillRect(0, 0, img.width, img.height);
+                ctx.drawImage(img, 0, 0);
+                
+                canvas.toBlob(blob => {
+                    downloadBlob(blob, `diagram-${Date.now()}.png`);
+                    showToast('🖼️', 'PNG 저장 완료');
+                });
+            };
+            
+            img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Copy code
+        function copyCode() {
+            if (!currentCode) {
+                showToast('⚠️', '먼저 다이어그램을 생성하세요');
+                return;
+            }
+            navigator.clipboard.writeText(currentCode).then(() => {
+                showToast('📋', 'Mermaid 코드가 복사되었습니다');
+            });
+        }
+
+        // History
+        function addToHistory(text, type, code) {
+            const item = {
+                id: Date.now(),
+                text: text.substring(0, 80),
+                type,
+                code,
+                fullText: text,
+                time: new Date().toLocaleString('ko-KR')
+            };
+            history.unshift(item);
+            if (history.length > 20) history.pop();
+            localStorage.setItem('diagramHistory', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (history.length === 0) {
+                list.innerHTML = '<div class="placeholder" style="padding:2rem;"><div class="placeholder-text">아직 기록이 없습니다</div></div>';
+                return;
+            }
+
+            list.innerHTML = history.map(h => `
+                <div class="history-item" onclick="loadHistory('${h.id}')">
+                    <div class="history-item-title">${h.text}</div>
+                    <div class="history-item-meta">
+                        <span>${typeLabel(h.type)}</span>
+                        <span>${h.time}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadHistory(id) {
+            const item = history.find(h => h.id == id);
+            if (!item) return;
+            
+            document.getElementById('inputText').value = item.fullText;
+            updateCharCount();
+            
+            document.querySelectorAll('.type-chip').forEach(c => {
+                c.classList.toggle('active', c.dataset.type === item.type);
+            });
+            currentType = item.type;
+            
+            toggleHistory();
+        }
+
+        function typeLabel(type) {
+            const labels = {
+                flowchart: '📊 플로우차트',
+                sequence: '🔄 시퀀스',
+                mindmap: '🧠 마인드맵',
+                classDiagram: '🏗️ 클래스',
+                erDiagram: '🗄️ ER',
+                gantt: '📅 간트',
+                stateDiagram: '🔵 상태',
+                pie: '🥧 파이'
+            };
+            return labels[type] || type;
+        }
+
+        function toggleHistory() {
+            document.getElementById('historyPanel').classList.toggle('open');
+        }
+
+        // Toast
+        function showToast(icon, text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastText').textContent = text;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Keyboard shortcut
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                generateDiagram();
+            }
+        });
+
+        // Init
+        renderHistory();
+    </script>
+</body>
+</html>
